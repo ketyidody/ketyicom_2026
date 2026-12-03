@@ -16,6 +16,8 @@ services:
       - /var/www/html/public/build
       # Persist uploaded images in the named volume
       - storage-data:/var/www/html/storage/app
+      # Photo archive lives on the host so it can be filled from Finder
+      - ./storage/app/private/archive:/var/www/html/storage/app/private/archive
 
 volumes:
   storage-data:

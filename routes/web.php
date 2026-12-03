@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\Admin\AlbumController;
+use App\Http\Controllers\Admin\ArchiveController;
+use App\Http\Controllers\Admin\ArchiveImageController;
 use App\Http\Controllers\Admin\ContactMessageController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\PhotoController;
@@ -9,13 +11,12 @@ use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\StatisticsController;
 use App\Http\Controllers\CartController;
-use App\Http\Controllers\CookieConsentController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\CookieConsentController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ShopController;
-use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -61,6 +62,18 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::resource('contact-messages', ContactMessageController::class)->only(['index', 'show', 'destroy']);
     Route::patch('contact-messages/{contactMessage}/toggle-read', [ContactMessageController::class, 'toggleRead'])->name('contact-messages.toggle-read');
     Route::get('statistics', [StatisticsController::class, 'index'])->name('statistics.index');
+
+    Route::get('archive', [ArchiveController::class, 'index'])->name('archive.index');
+    Route::get('archive/images/{archiveImage}/{size}', [ArchiveController::class, 'image'])
+        ->whereIn('size', ['thumbnail', 'medium', 'original'])
+        ->name('archive.image');
+    Route::get('archive/manage', [ArchiveImageController::class, 'index'])->name('archive.manage');
+    Route::post('archive/scan', [ArchiveImageController::class, 'scan'])->name('archive.scan');
+    Route::get('archive/upload', [ArchiveImageController::class, 'create'])->name('archive.create');
+    Route::post('archive/upload', [ArchiveImageController::class, 'upload'])->name('archive.upload');
+    Route::patch('archive/bulk', [ArchiveImageController::class, 'bulkUpdate'])->name('archive.bulk-update');
+    Route::get('archive/{archiveImage}/edit', [ArchiveImageController::class, 'edit'])->name('archive.edit');
+    Route::put('archive/{archiveImage}', [ArchiveImageController::class, 'update'])->name('archive.update');
 });
 
 // Cookie consent

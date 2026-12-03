@@ -34,7 +34,7 @@ class HandleInertiaRequests extends Middleware
         $sessionId = $request->session()->getId();
         $cartCount = CartItem::where('session_id', $sessionId)->count();
 
-        $baseData =  [
+        $baseData = [
             ...parent::share($request),
             'auth' => [
                 'user' => $request->user(),
@@ -47,6 +47,10 @@ class HandleInertiaRequests extends Middleware
             'shopctaDesc' => Setting::get('homepage.shopcta.desc', ''),
             'cartCount' => $cartCount,
             'cookieConsent' => $request->cookie('cookie_consent'),
+            'flash' => [
+                'success' => fn () => $request->session()->get('success'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
         ]);
     }
 }

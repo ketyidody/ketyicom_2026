@@ -51,8 +51,13 @@ mysql:
     {{compose}} exec db sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"'
 
 # Run an artisan command, e.g. `just artisan migrate:status`
+# (runs as www-data so generated files stay writable by the web server)
 artisan *args:
-    {{compose}} exec {{service}} php artisan {{args}}
+    {{compose}} exec -u www-data {{service}} php artisan {{args}}
+
+# Import new images from storage/app/public/archive
+archive-scan:
+    {{compose}} exec -u www-data {{service}} php artisan archive:scan
 
 # Run a composer command inside the container
 composer *args:
@@ -64,19 +69,19 @@ test:
 
 # Run database migrations
 migrate:
-    {{compose}} exec {{service}} php artisan migrate --force
+    {{compose}} exec -u www-data {{service}} php artisan migrate --force
 
 # Fresh migrate (drops all tables) — destructive
 migrate-fresh:
-    {{compose}} exec {{service}} php artisan migrate:fresh --force
+    {{compose}} exec -u www-data {{service}} php artisan migrate:fresh --force
 
 # Seed the database
 seed:
-    {{compose}} exec {{service}} php artisan db:seed --force
+    {{compose}} exec -u www-data {{service}} php artisan db:seed --force
 
 # Open Laravel Tinker
 tinker:
-    {{compose}} exec {{service}} php artisan tinker
+    {{compose}} exec -u www-data {{service}} php artisan tinker
 
 # Clear all Laravel caches
 fresh-cache:
