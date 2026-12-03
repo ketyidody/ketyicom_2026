@@ -72,6 +72,12 @@ const showingNavigationDropdown = ref(false);
                                         Messages
                                     </NavLink>
                                     <NavLink
+                                        :href="route('admin.archive.index')"
+                                        :active="route().current('admin.archive.*')"
+                                    >
+                                        Archive
+                                    </NavLink>
+                                    <NavLink
                                         :href="route('admin.statistics.index')"
                                         :active="route().current('admin.statistics.*')"
                                     >
@@ -222,6 +228,12 @@ const showingNavigationDropdown = ref(false);
                                 :active="route().current('admin.contact-messages.*')"
                             >
                                 Messages
+                            </ResponsiveNavLink>
+                            <ResponsiveNavLink
+                                :href="route('admin.archive.index')"
+                                :active="route().current('admin.archive.*')"
+                            >
+                                Archive
                             </ResponsiveNavLink>
                             <ResponsiveNavLink
                                 :href="route('admin.statistics.index')"
