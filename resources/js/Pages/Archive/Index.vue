@@ -190,17 +190,14 @@ const plural = (count, word) => `${count} ${count === 1 ? word : `${word}s`}`;
 
                 <!-- Photos -->
                 <template v-else>
-                    <div class="columns-1 sm:columns-2 lg:columns-3 gap-4 space-y-4">
+                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4">
                         <div
                             v-for="(photo, index) in loaded"
                             :key="photo.id"
                             @click="openLightbox(index)"
-                            class="group cursor-pointer break-inside-avoid"
+                            class="group cursor-pointer"
                         >
-                            <div
-                                class="relative overflow-hidden bg-gray-100"
-                                :style="photo.width && photo.height ? { aspectRatio: `${photo.width} / ${photo.height}` } : {}"
-                            >
+                            <div class="relative overflow-hidden bg-gray-100 aspect-square">
                                 <LazyImage
                                     :src="photo.medium_url"
                                     :alt="photo.title || `${photo.camera}, ${photo.film}`"
