@@ -225,9 +225,6 @@ class ArchiveTest extends TestCase
             $this->actingAs($this->admin())->get($url)->assertOk();
             auth()->logout();
         }
-
-        // Left free for a future public page.
-        $this->actingAs($this->admin())->get('/archive')->assertNotFound();
     }
 
     public function test_images_are_served_only_to_admin(): void

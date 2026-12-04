@@ -32,6 +32,7 @@ class TrackPageView
         'up',
         'build',
         'storage',
+        'archive/images',
     ];
 
     /**

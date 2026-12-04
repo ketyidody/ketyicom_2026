@@ -37,6 +37,13 @@ const mobileMenuOpen = ref(false);
                             GALLERY
                         </Link>
                         <Link
+                            :href="route('archive.index')"
+                            class="text-sm font-light tracking-wide hover:text-gray-600 transition-colors"
+                            :class="{ 'text-black': $page.url.startsWith('/archive'), 'text-gray-500': !$page.url.startsWith('/archive') }"
+                        >
+                            ARCHIVE
+                        </Link>
+                        <Link
                             :href="route('about')"
                             class="text-sm font-light tracking-wide hover:text-gray-600 transition-colors"
                             :class="{ 'text-black': $page.url === '/about', 'text-gray-500': $page.url !== '/about' }"
@@ -102,6 +109,14 @@ const mobileMenuOpen = ref(false);
                         GALLERY
                     </Link>
                     <Link
+                        :href="route('archive.index')"
+                        class="block px-3 py-2 text-sm font-light tracking-wide hover:text-black transition-colors"
+                        :class="{ 'text-black': $page.url.startsWith('/archive'), 'text-gray-500': !$page.url.startsWith('/archive') }"
+                        @click="mobileMenuOpen = false"
+                    >
+                        ARCHIVE
+                    </Link>
+                    <Link
                         :href="route('about')"
                         class="block px-3 py-2 text-sm font-light tracking-wide hover:text-black transition-colors"
                         :class="{ 'text-black': $page.url === '/about', 'text-gray-500': $page.url !== '/about' }"
@@ -161,6 +176,9 @@ const mobileMenuOpen = ref(false);
                         <div class="space-y-2">
                             <Link :href="route('gallery.index')" class="block text-sm text-gray-600 hover:text-black transition-colors">
                                 Gallery
+                            </Link>
+                            <Link :href="route('archive.index')" class="block text-sm text-gray-600 hover:text-black transition-colors">
+                                Archive
                             </Link>
                             <Link :href="route('about')" class="block text-sm text-gray-600 hover:text-black transition-colors">
                                 About
