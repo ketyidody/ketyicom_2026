@@ -5,6 +5,11 @@ const props = defineProps({
     photos: Array,
     currentIndex: Number,
     show: Boolean,
+    total: Number,
+    imageSrc: {
+        type: Function,
+        default: (photo) => `/storage/${photo.image_path}`,
+    },
 });
 
 const emit = defineEmits(['close', 'navigate']);
@@ -101,19 +106,21 @@ watch(() => props.show, (newValue) => {
             <!-- Photo Container -->
             <div class="relative max-w-7xl max-h-screen mx-auto px-4">
                 <img
-                    :src="`/storage/${currentPhoto.image_path}`"
+                    :src="imageSrc(currentPhoto)"
                     :alt="currentPhoto.title"
                     class="max-w-full max-h-[90vh] w-auto h-auto mx-auto object-contain"
                 >
 
                 <!-- Photo Info -->
                 <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black to-transparent p-6 text-white">
-                    <h3 class="text-xl font-semibold mb-1">{{ currentPhoto.title }}</h3>
-                    <p v-if="currentPhoto.description" class="text-sm text-gray-300">
-                        {{ currentPhoto.description }}
-                    </p>
+                    <slot name="info" :photo="currentPhoto">
+                        <h3 class="text-xl font-semibold mb-1">{{ currentPhoto.title }}</h3>
+                        <p v-if="currentPhoto.description" class="text-sm text-gray-300">
+                            {{ currentPhoto.description }}
+                        </p>
+                    </slot>
                     <p class="text-xs text-gray-400 mt-2">
-                        {{ currentIndex + 1 }} / {{ photos.length }}
+                        {{ currentIndex + 1 }} / {{ total ?? photos.length }}
                     </p>
                 </div>
             </div>

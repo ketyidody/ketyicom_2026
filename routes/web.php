@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\PhotoController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\StatisticsController;
+use App\Http\Controllers\ArchiveController as PublicArchiveController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\ContactController;
@@ -85,6 +86,12 @@ Route::prefix('gallery')->name('gallery.')->group(function () {
     Route::get('/{slug}', [GalleryController::class, 'show'])->name('show');
     Route::get('/{slug}/photo/{photo}', [GalleryController::class, 'photo'])->name('photo');
 });
+
+// Public photo archive: /archive/{year}/{month}/{camera}/{film}
+Route::get('/archive/images/{archiveImage}/{size}', [PublicArchiveController::class, 'image'])
+    ->whereIn('size', ['thumbnail', 'medium'])->name('archive.image');
+Route::get('/archive/{year?}/{month?}/{camera?}/{film?}', [PublicArchiveController::class, 'show'])
+    ->where(['year' => '\d{4}', 'month' => '\d{1,2}'])->name('archive.index');
 
 // About page
 Route::get('/about', [AboutController::class, 'index'])->name('about');
