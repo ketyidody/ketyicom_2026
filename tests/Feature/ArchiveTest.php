@@ -269,4 +269,53 @@ class ArchiveTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame(2, ArchiveImage::where('location', 'Prague')->count());
     }
+
+    public function test_bulk_delete_removes_files_previews_rows_and_empty_folders(): void
+    {
+        $this->putImage('archive/2026/08/Nikon_FM2/Ilford_HP5_plus/1.jpg');
+        $this->putImage('archive/2026/08/Nikon_FM2/Ilford_HP5_plus/2.jpg');
+        $this->putImage('archive/2026/08/Nikon_FM2/Kodak_Gold_200/3.jpg');
+        $this->artisan('archive:scan');
+        [$a, $b, $c] = ArchiveImage::orderBy('path')->get();
+        $disk = Storage::disk('local');
+
+        $this->actingAs($this->admin())
+            ->delete(route('admin.archive.bulk-destroy'), ['ids' => [$a->id, $c->id]])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame([$b->id], ArchiveImage::pluck('id')->all());
+        foreach ([$a, $c] as $deleted) {
+            $disk->assertMissing([$deleted->path, $deleted->thumbnail_path, $deleted->medium_path]);
+        }
+        $disk->assertExists([$b->path, $b->thumbnail_path, $b->medium_path]);
+
+        // Kodak folder emptied, Ilford still has 2.jpg.
+        $disk->assertMissing('archive/2026/08/Nikon_FM2/Kodak_Gold_200');
+        $disk->assertMissing('archive_cache/thumbnails/2026/08/Nikon_FM2/Kodak_Gold_200');
+        $disk->assertExists('archive/2026/08/Nikon_FM2/Ilford_HP5_plus');
+
+        $disk->put('archive/2026/08/Nikon_FM2/Ilford_HP5_plus/.DS_Store', 'x');
+        $this->actingAs($this->admin())
+            ->delete(route('admin.archive.bulk-destroy'), ['ids' => [$b->id]]);
+
+        // Pruning walks up to, but not including, the roots.
+        $disk->assertMissing('archive/2026');
+        $disk->assertMissing('archive_cache/medium/2026');
+        $disk->assertExists('archive');
+        $disk->assertExists('archive_cache/medium');
+    }
+
+    public function test_bulk_delete_requires_admin(): void
+    {
+        $this->putImage('archive/2026/08/Nikon_FM2/Ilford_HP5_plus/1.jpg');
+        $this->artisan('archive:scan');
+        $image = ArchiveImage::first();
+
+        $this->actingAs(User::factory()->create())
+            ->delete(route('admin.archive.bulk-destroy'), ['ids' => [$image->id]])
+            ->assertForbidden();
+
+        $this->assertNotNull($image->fresh());
+        Storage::disk('local')->assertExists($image->path);
+    }
 }

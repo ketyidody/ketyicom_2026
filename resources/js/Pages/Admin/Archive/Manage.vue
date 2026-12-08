@@ -30,6 +30,19 @@ const applyBulk = () => {
     });
 };
 
+const deleting = ref(false);
+const deleteSelected = () => {
+    const count = selected.value.length;
+    if (!count || !confirm(`Permanently delete ${count} image(s) from disk? This cannot be undone.`)) return;
+
+    router.delete(route('admin.archive.bulk-destroy'), {
+        data: { ids: selected.value },
+        preserveScroll: true,
+        onStart: () => (deleting.value = true),
+        onFinish: () => (deleting.value = false),
+    });
+};
+
 const scanning = ref(false);
 const scan = () => {
     router.post(route('admin.archive.scan'), {}, {
@@ -96,6 +109,14 @@ const scan = () => {
                             Set location
                         </button>
                         <InputError :message="bulk.errors.ids || bulk.errors.location" />
+                        <button
+                            type="button"
+                            @click="deleteSelected"
+                            :disabled="!selected.length || deleting"
+                            class="bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white px-4 py-2 rounded-md text-sm"
+                        >
+                            {{ deleting ? 'Deleting…' : 'Delete selected' }}
+                        </button>
                     </form>
                     <datalist id="archive-locations">
                         <option v-for="location in options.locations" :key="location" :value="location" />
