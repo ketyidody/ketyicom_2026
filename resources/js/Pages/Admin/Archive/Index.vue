@@ -1,9 +1,10 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import ArchiveFilters from '@/Components/Archive/ArchiveFilters.vue';
+import FlashMessages from '@/Components/Archive/FlashMessages.vue';
 import Pagination from '@/Components/Archive/Pagination.vue';
-import { Head, Link } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { Head, Link, router } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 const props = defineProps({
     images: Object,
@@ -15,6 +16,37 @@ const monthName = (m) => new Date(2000, m - 1, 1).toLocaleString('en', { month: 
 
 const activeIndex = ref(null);
 const active = computed(() => (activeIndex.value === null ? null : props.images.data[activeIndex.value]));
+
+const selecting = ref(false);
+const selected = ref([]);
+watch(() => props.images.data, () => (selected.value = []));
+
+const allSelected = computed(() => props.images.data.length > 0 && selected.value.length === props.images.data.length);
+const toggleAll = () => {
+    selected.value = allSelected.value ? [] : props.images.data.map((image) => image.id);
+};
+const toggle = (id) => {
+    selected.value = selected.value.includes(id) ? selected.value.filter((s) => s !== id) : [...selected.value, id];
+};
+const stopSelecting = () => {
+    selecting.value = false;
+    selected.value = [];
+};
+
+const deleting = ref(false);
+const deleteSelected = () => {
+    const count = selected.value.length;
+    if (!count || !confirm(`Permanently delete ${count} image(s) from disk? This cannot be undone.`)) return;
+
+    router.delete(route('admin.archive.bulk-destroy'), {
+        data: { ids: selected.value },
+        preserveScroll: true,
+        onStart: () => (deleting.value = true),
+        onFinish: () => (deleting.value = false),
+    });
+};
+
+const onTileClick = (index, image) => (selecting.value ? toggle(image.id) : open(index));
 
 const open = (index) => (activeIndex.value = index);
 const close = () => (activeIndex.value = null);
@@ -44,16 +76,43 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                     Photo Archive
                     <span class="ml-2 text-sm font-normal text-gray-500">{{ images.total }} images</span>
                 </h2>
-                <Link :href="route('admin.archive.manage', filters)" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm">
-                    Manage archive
-                </Link>
+                <div class="flex items-center gap-3">
+                    <button
+                        type="button"
+                        @click="selecting ? stopSelecting() : (selecting = true)"
+                        class="text-sm text-gray-600 hover:text-gray-900"
+                    >
+                        {{ selecting ? 'Cancel' : 'Select' }}
+                    </button>
+                    <Link :href="route('admin.archive.manage', filters)" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md text-sm">
+                        Manage archive
+                    </Link>
+                </div>
             </div>
         </template>
 
         <div class="py-8">
             <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+                <FlashMessages />
+
                 <div class="bg-white shadow-sm sm:rounded-lg p-4">
                     <ArchiveFilters :filters="filters" :options="options" route-name="admin.archive.index" />
+                </div>
+
+                <div v-if="selecting" class="sticky top-0 z-20 bg-white shadow-sm sm:rounded-lg p-4 flex flex-wrap items-center gap-3">
+                    <label class="flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" :checked="allSelected" @change="toggleAll" class="rounded border-gray-300 text-blue-600" />
+                        Select page
+                    </label>
+                    <span class="text-sm text-gray-500">{{ selected.length }} selected</span>
+                    <button
+                        type="button"
+                        @click="deleteSelected"
+                        :disabled="!selected.length || deleting"
+                        class="ml-auto bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white px-4 py-2 rounded-md text-sm"
+                    >
+                        {{ deleting ? 'Deleting…' : 'Delete selected' }}
+                    </button>
                 </div>
 
                 <div v-if="images.data.length === 0" class="bg-white shadow-sm sm:rounded-lg p-12 text-center text-gray-500">
@@ -66,9 +125,22 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                             v-for="(image, index) in images.data"
                             :key="image.id"
                             type="button"
-                            @click="open(index)"
-                            class="group relative aspect-square bg-gray-200 overflow-hidden rounded focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            @click="onTileClick(index, image)"
+                            :aria-pressed="selecting ? selected.includes(image.id) : undefined"
+                            :class="[
+                                'group relative aspect-square bg-gray-200 overflow-hidden rounded focus:outline-none focus:ring-2 focus:ring-indigo-500',
+                                selected.includes(image.id) && 'ring-4 ring-blue-500',
+                            ]"
                         >
+                            <span
+                                v-if="selecting"
+                                :class="[
+                                    'absolute top-2 left-2 z-10 w-5 h-5 rounded border-2 flex items-center justify-center text-xs text-white',
+                                    selected.includes(image.id) ? 'bg-blue-600 border-blue-600' : 'bg-white/80 border-gray-400',
+                                ]"
+                            >
+                                <template v-if="selected.includes(image.id)">&check;</template>
+                            </span>
                             <img :src="image.thumbnail_url" :alt="image.title || image.filename" loading="lazy" class="w-full h-full object-cover transition group-hover:scale-105" />
                             <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-2 text-left text-[11px] text-white opacity-0 group-hover:opacity-100 transition">
                                 <div class="truncate">{{ image.camera }} · {{ image.film }}</div>

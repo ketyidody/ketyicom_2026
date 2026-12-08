@@ -73,6 +73,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('archive/upload', [ArchiveImageController::class, 'create'])->name('archive.create');
     Route::post('archive/upload', [ArchiveImageController::class, 'upload'])->name('archive.upload');
     Route::patch('archive/bulk', [ArchiveImageController::class, 'bulkUpdate'])->name('archive.bulk-update');
+    Route::delete('archive/bulk', [ArchiveImageController::class, 'bulkDestroy'])->name('archive.bulk-destroy');
     Route::get('archive/{archiveImage}/edit', [ArchiveImageController::class, 'edit'])->name('archive.edit');
     Route::put('archive/{archiveImage}', [ArchiveImageController::class, 'update'])->name('archive.update');
 });

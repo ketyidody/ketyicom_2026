@@ -62,6 +62,19 @@ class ArchiveImageController extends Controller
         return back()->with('success', "Location updated for {$count} image(s).");
     }
 
+    public function bulkDestroy(Request $request, ArchiveScanner $scanner)
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer|exists:archive_images,id',
+        ]);
+
+        $images = ArchiveImage::whereIn('id', $validated['ids'])->get();
+        $images->each(fn (ArchiveImage $image) => $scanner->delete($image));
+
+        return back()->with('success', "Deleted {$images->count()} image(s).");
+    }
+
     public function create()
     {
         return Inertia::render('Admin/Archive/Upload', [

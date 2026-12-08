@@ -117,6 +117,50 @@ class ArchiveScanner
     }
 
     /**
+     * Delete the original, its cached previews and the DB row, then prune folders left empty.
+     */
+    public function delete(ArchiveImage $image): void
+    {
+        $disk = $this->disk();
+        $paths = array_filter([$image->path, $image->thumbnail_path, $image->medium_path]);
+
+        $disk->delete($paths);
+        $image->delete();
+
+        foreach ($paths as $path) {
+            $this->pruneEmptyFolders($disk, dirname($path));
+        }
+    }
+
+    /**
+     * Remove $directory and its parents while empty, stopping at the archive and cache roots.
+     */
+    protected function pruneEmptyFolders(Filesystem $disk, string $directory): void
+    {
+        $stopAt = array_filter([
+            $this->root(),
+            $this->cachePath(),
+            $this->cachePath().'/medium',
+            $this->cachePath().'/thumbnails',
+        ], fn ($path) => $path !== '');
+
+        while ($directory !== '.' && $directory !== '' && ! in_array($directory, $stopAt, true)) {
+            if ($disk->directories($directory)) {
+                return;
+            }
+
+            $files = $disk->files($directory);
+            // Finder/Explorer metadata shouldn't keep an otherwise empty folder alive.
+            if (array_diff(array_map('basename', $files), ['.DS_Store', 'Thumbs.db', 'desktop.ini'])) {
+                return;
+            }
+
+            $disk->deleteDirectory($directory);
+            $directory = dirname($directory);
+        }
+    }
+
+    /**
      * Folder path for an upload, e.g. "archive/2026/08/Nikon_FM2/Kodak_Gold_200".
      */
     public function folderFor(int $year, int $month, string $camera, string $film): string
