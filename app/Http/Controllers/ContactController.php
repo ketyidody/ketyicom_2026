@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Notifications\ContactFormSubmitted;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 
@@ -45,7 +46,14 @@ class ContactController extends Controller
 
         $recaptchaData = $recaptchaResponse->json();
 
-        if (!$recaptchaData['success'] || $recaptchaData['score'] < 0.5) {
+        if (! ($recaptchaData['success'] ?? false) || ($recaptchaData['score'] ?? 0) < 0.5) {
+            Log::channel('mail')->warning('Contact form rejected by reCAPTCHA', [
+                'email' => $validated['email'],
+                'secret_configured' => filled($recaptchaSecret),
+                'http_status' => $recaptchaResponse->status(),
+                'response' => $recaptchaData,
+            ]);
+
             return back()->with('error', 'reCAPTCHA verification failed. Please try again.');
         }
 
@@ -59,6 +67,11 @@ class ContactController extends Controller
 
         // Send email notification to all admin users
         $admins = User::all();
+
+        Log::channel('mail')->info('Contact message stored, queueing notification', [
+            'contact_message_id' => $contactMessage->id,
+            'recipients' => $admins->pluck('email')->all(),
+        ]);
 
         if ($admins->isNotEmpty()) {
             Notification::send($admins, new ContactFormSubmitted($contactMessage));
