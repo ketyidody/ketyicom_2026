@@ -5,8 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\User;
+use App\Notifications\NewOrderReceived;
+use App\Notifications\OrderPlaced;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 
 class CheckoutController extends Controller
@@ -124,15 +129,29 @@ class CheckoutController extends Controller
             CartItem::where('session_id', $sessionId)->delete();
 
             DB::commit();
-
-            return redirect()->route('checkout.success', $order)
-                ->with('success', 'Order placed successfully!');
-
         } catch (\Exception $e) {
             DB::rollBack();
 
             return back()->with('error', $e->getMessage());
         }
+
+        Notification::route('mail', [$order->customer_email => $order->customer_name])
+            ->notify(new OrderPlaced($order));
+
+        $admins = User::where('is_admin', true)->get();
+
+        Log::channel('mail')->info('Order placed, queueing notifications', [
+            'order_number' => $order->order_number,
+            'customer' => $order->customer_email,
+            'admins' => $admins->pluck('email')->all(),
+        ]);
+
+        if ($admins->isNotEmpty()) {
+            Notification::send($admins, new NewOrderReceived($order));
+        }
+
+        return redirect()->route('checkout.success', $order)
+            ->with('success', 'Order placed successfully!');
     }
 
     /**
