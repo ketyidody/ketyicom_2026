@@ -6,6 +6,9 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 define('LARAVEL_START', microtime(true));
 
+// Deprecations come from vendor code (e.g. Laravel 12 on PHP 8.6) and are noise until the framework catches up.
+error_reporting(E_ALL & ~E_DEPRECATED);
+
 // Register the Composer autoloader...
 require __DIR__.'/vendor/autoload.php';
 
